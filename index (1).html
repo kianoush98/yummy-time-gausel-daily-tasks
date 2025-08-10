@@ -1,0 +1,240 @@
+
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Yummy Time — Daglige Oppgaver</title>
+<script src="https://unpkg.com/react@17/umd/react.development.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@17/umd/react-dom.development.js" crossorigin></script>
+<script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+
+// React component code (from canvas final version without edit mode)
+// Only essential differences from original: Norwegian tasks, no edit mode.
+
+const SECTIONS = [
+  {
+    key: "opening",
+    label: "Åpning",
+    tasks: [
+      "Lås opp og deaktiver alarmen. Slå på lys og skilt.",
+      "Slå på ventilasjon, griller, frityr og ovner.",
+      "Forbered sauser, salater og brød/pita.",
+      "Tørk av benker og arbeidsflater.",
+      "Fei/støvsug og vask gulv foran og bak.",
+      "Tøm søppel fra i går.",
+      "Start kasse/POS og sett på musikk.",
+      "Bak ferske brød og pita.",
+      "Vask toalettet.",
+      "Ta ut deig for neste dag.",
+    ],
+  },
+  {
+    key: "midday",
+    label: "Midt på dagen",
+    tasks: [
+      "Telefonansvar og kundeservice.",
+      "Vask hendene jevnlig.",
+      "Hold prep-området ryddig til enhver tid.",
+      "Fyll på sauser, servietter, kopper og lokk.",
+      "Fyll på kjøtt og toppings ved behov.",
+      "Tørk av bord etter hver kunde.",
+      "Rask feiing når det er stille perioder.",
+      "Fyll opp drikke/kjøler.",
+      "Marker nettbestillinger som «klar» med en gang.",
+      "Sjekk leveringstablet/nettordre hver 5.–10. min.",
+    ],
+  },
+  {
+    key: "evening",
+    label: "Stenging",
+    tasks: [
+      "Slå av og rengjør griller, frityr og ovner.",
+      "Tørk av benker, skjærebrett og redskaper.",
+      "Pakk ingredienser i tette beholdere og sett bort.",
+      "Fei og vask/mopp alle gulv grundig.",
+      "Tørk bord, stoler og meny-/tavler.",
+      "Fyll opp sauser og toppings for morgendagen.",
+      "Sjekk nivåer i kjøl/frys og rydd.",
+      "Tell opp kassen og skriv sluttrapport.",
+      "Lås kjøleskap og frysere.",
+      "Slå av lys og skilt, aktiver alarmen og lås døren.",
+    ],
+  },
+];
+
+function toChecks() {
+  const obj = {};
+  SECTIONS.forEach(sec => obj[sec.key] = sec.tasks.map(() => false));
+  return obj;
+}
+
+function App() {
+  const [store, setStore] = React.useState("Yummy Time Gausel");
+  const [staff, setStaff] = React.useState("");
+  const [notes, setNotes] = React.useState("");
+  const [active, setActive] = React.useState("opening");
+  const [dateStr, setDateStr] = React.useState(() => {
+    const now = new Date();
+    return new Date(now.getTime() - now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  });
+  const [checks, setChecks] = React.useState(toChecks);
+  const totals = React.useMemo(() => {
+    let done = 0, total = 0, perSection = {};
+    SECTIONS.forEach(s => {
+      const arr = checks[s.key] || [];
+      const d = arr.filter(Boolean).length;
+      const t = arr.length;
+      perSection[s.key] = {done: d, total: t};
+      done += d; total += t;
+    });
+    return {done, total, perSection};
+  }, [checks]);
+  const overallPct = Math.round(totals.done/Math.max(1, totals.total)*100);
+  const toggle = (key, i) => setChecks(prev => {
+    const updated = {...prev};
+    const arr = [...updated[key]];
+    arr[i] = !arr[i];
+    updated[key] = arr;
+    return updated;
+  });
+  const setAllInSection = (key, val) => setChecks(prev => {
+    const updated = {...prev};
+    updated[key] = new Array(updated[key].length).fill(val);
+    return updated;
+  });
+  const [showReview, setShowReview] = React.useState(false);
+
+  return (
+    <div className="min-h-screen w-full bg-yellow-300 text-black flex items-start justify-center py-6 px-4">
+      <div className="w-full max-w-md">
+        <div className="rounded-2xl bg-white/90 shadow p-4 mb-4">
+          <div className="flex items-center justify-between gap-2">
+            <h1 className="text-xl font-extrabold">Yummy Time — Daglige Oppgaver</h1>
+            <span className="text-xs font-semibold bg-yellow-200 rounded-full px-2 py-1">{overallPct}%</span>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            <div className="col-span-2">
+              <label className="text-xs font-semibold">Butikk</label>
+              <input className="mt-1 w-full rounded-xl border border-black/10 px-3 py-2" value={store} onChange={e=>setStore(e.target.value)} />
+            </div>
+            <div>
+              <label className="text-xs font-semibold">Dato</label>
+              <input type="date" className="mt-1 w-full rounded-xl border border-black/10 px-3 py-2" value={dateStr} onChange={e=>setDateStr(e.target.value)} />
+            </div>
+            <div>
+              <label className="text-xs font-semibold">Utført av</label>
+              <input placeholder="Navn på medarbeider" className="mt-1 w-full rounded-xl border border-black/10 px-3 py-2" value={staff} onChange={e=>setStaff(e.target.value)} />
+            </div>
+          </div>
+        </div>
+        <div className="grid grid-cols-3 gap-2 mb-3">
+          {SECTIONS.map(s => {
+            const sec = totals.perSection[s.key];
+            const isActive = active === s.key;
+            return (
+              <button key={s.key} onClick={()=>setActive(s.key)}
+                className={`rounded-2xl px-3 py-2 shadow text-sm font-semibold ${isActive ? "bg-black text-yellow-300" : "bg-white text-black"}`}>
+                <div className="flex items-center justify-between gap-2">
+                  <span>{s.label}</span>
+                  <span className={`text-[10px] font-bold ${isActive ? "text-yellow-300" : "text-black/60"}`}>{sec.done}/{sec.total}</span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+        {SECTIONS.map(s => active===s.key && (
+          <div key={s.key} className="rounded-2xl bg-white shadow p-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-extrabold">{s.label}</h2>
+              <div className="flex items-center gap-2">
+                <button onClick={()=>setAllInSection(s.key,true)} className="text-xs rounded-lg px-2 py-1 bg-gray-100">Alle ✓</button>
+                <button onClick={()=>setAllInSection(s.key,false)} className="text-xs rounded-lg px-2 py-1 bg-gray-100">Nullstill</button>
+                <span className="text-xs font-bold bg-yellow-200 rounded-full px-2 py-0.5">{Math.round(checks[s.key].filter(Boolean).length/checks[s.key].length*100)}%</span>
+              </div>
+            </div>
+            <ul className="mt-3 space-y-2">
+              {s.tasks.map((t,i)=>(
+                <li key={i} className="flex items-start gap-3">
+                  <button onClick={()=>toggle(s.key,i)} className={`mt-0.5 h-5 w-5 flex items-center justify-center rounded border ${checks[s.key][i] ? "bg-black text-yellow-300" : "bg-white"}`}>{checks[s.key][i] ? "✓" : ""}</button>
+                  <span className={`text-sm ${checks[s.key][i] ? "line-through text-black/60" : ""}`}>{t}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+        <div className="rounded-2xl bg-white shadow p-4 mt-3">
+          <label className="text-sm font-semibold">Notater / avvik</label>
+          <textarea className="mt-2 w-full rounded-xl border border-black/10 px-3 py-2 min-h-[90px]" placeholder="Noe HQ bør vite i dag?" value={notes} onChange={e=>setNotes(e.target.value)} />
+        </div>
+        <div className="mt-4 flex gap-2">
+          <button onClick={()=>setShowReview(true)} className="flex-1 rounded-2xl bg-black text-yellow-300 font-bold py-3 shadow">Fullfør & Gjennomgå</button>
+          <button onClick={()=>window.print()} className="rounded-2xl bg-white text-black font-semibold px-4 py-3 shadow">Skriv ut</button>
+        </div>
+        {showReview && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+            <div className="w-full max-w-md rounded-2xl bg-white shadow-lg p-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-extrabold">Oppsummering</h2>
+                <button className="text-sm px-2 py-1 rounded-lg bg-black text-yellow-300" onClick={()=>setShowReview(false)}>Lukk</button>
+              </div>
+              <div className="mt-3 space-y-2 text-sm">
+                <p><strong>Butikk:</strong> {store}</p>
+                <p><strong>Dato:</strong> {dateStr}</p>
+                <p><strong>Utført av:</strong> {staff || "(ikke satt)"}</p>
+                <p><strong>Totalt:</strong> {totals.done}/{totals.total} ({overallPct}%)</p>
+              </div>
+              <div className="max-h-64 overflow-auto border border-black/10 rounded-xl mt-3 p-3 bg-gray-50">
+                {SECTIONS.map(s=>(
+                  <div key={s.key} className="mb-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-bold">{s.label}</h3>
+                      <span className="text-xs bg-yellow-200 rounded-full px-2 py-0.5">{totals.perSection[s.key].done}/{totals.perSection[s.key].total}</span>
+                    </div>
+                    <ul className="mt-2 space-y-1 text-sm">
+                      {s.tasks.map((t,i)=>(
+                        <li key={i} className="flex items-start gap-2">
+                          <span className={`mt-0.5 inline-block h-4 w-4 rounded border ${checks[s.key][i] ? "bg-black" : "bg-white"}`}></span>
+                          <span className={checks[s.key][i] ? "line-through" : ""}>{t}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+                {notes.trim() && (<div className="mt-2"><h4 className="font-bold">Notater</h4><p className="text-sm whitespace-pre-wrap">{notes}</p></div>)}
+              </div>
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <button onClick={()=>{
+                  const payload = {store,date:dateStr,completedBy:staff,sections:SECTIONS.map(s=>({name:s.label,tasks:s.tasks.map((t,i)=>({task:t,done:checks[s.key][i]}))})),notes,overall:totals,submittedAt:new Date().toISOString()};
+                  const blob = new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+                  const url = URL.createObjectURL(blob);
+                  const a=document.createElement("a");a.href=url;a.download=`yummytime-daily-${dateStr}.json`;a.click();URL.revokeObjectURL(url);
+                }} className="rounded-2xl bg-black text-yellow-300 font-bold py-3">Last ned JSON</button>
+                <button onClick={()=>{
+                  const lines = [`Butikk: ${store}`,`Dato: ${dateStr}`,`Utført av: ${staff || "(ikke satt)"}`,`Totalt: ${totals.done}/${totals.total} (${overallPct}%)`];
+                  SECTIONS.forEach(s=>{
+                    lines.push(`\n${s.label}: ${totals.perSection[s.key].done}/${totals.perSection[s.key].total}`);
+                    s.tasks.forEach((t,i)=>lines.push(`- [${checks[s.key][i] ? "x" : " "}] ${t}`));
+                  });
+                  if(notes.trim()) lines.push(`\nNotater: ${notes.trim()}`);
+                  navigator.clipboard.writeText(lines.join("\n")).then(()=>alert("Oppsummering kopiert"));
+                }} className="rounded-2xl bg-white text-black font-semibold py-3 border border-black/10">Kopier oppsummering</button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.render(<App />, document.getElementById("root"));
+
+</script>
+</body>
+</html>
